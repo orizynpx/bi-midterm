@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: int_menu_nutrition
+    description: Per-menu nutrition estimates derived from menu compositions.
+    columns:
+      - name: menu_id
+        data_tests:
+          - unique
+          - not_null
+      - name: calories_kcal
+        data_tests:
+          - not_null

@@ -1,0 +1,16 @@
+ingredient_code,ingredient_name,calories_kcal_per_100g,protein_g_per_100g,carbs_g_per_100g,fat_g_per_100g
+ING-001,Rice,360.0,6.6,79.0,0.6
+ING-002,Chicken,239.0,27.0,0.0,14.0
+ING-003,Egg,143.0,13.0,1.1,9.5
+ING-004,Tofu,76.0,8.0,1.9,4.8
+ING-005,Tempeh,192.0,20.3,7.6,10.8
+ING-006,Spinach,23.0,2.9,3.6,0.4
+ING-007,Carrot,41.0,0.9,9.6,0.2
+ING-008,Banana,89.0,1.1,22.8,0.3
+ING-009,Mung Beans,347.0,23.9,62.6,1.2
+ING-010,Fish,96.0,16.6,0.0,3.4
+ING-011,Milk,42.0,3.4,5.0,1.0
+ING-012,Cooking Oil,884.0,0.0,0.0,100.0
+ING-013,Sugar,387.0,0.0,99.98,0.0
+ING-014,Salt,0.0,0.0,0.0,0.0
+ING-015,Shallot,40.0,1.1,9.3,0.1

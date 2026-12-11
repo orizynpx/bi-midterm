@@ -45,6 +45,10 @@ models:
       +schema: marts
       +tags: ["marts"]
 
+seeds:
+  bi_midterm:
+    +schema: seeds
+
 # Persist test failures for inspection instead of only returning them to stdout.
 data_tests:
   +store_failures: true

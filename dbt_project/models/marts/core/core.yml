@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: dim_menus
+    description: Menu dimension enriched with per-portion nutrition estimates.
+    columns:
+      - name: menu_key
+        data_tests:
+          - unique
+          - not_null
+      - name: menu_id
+        data_tests:
+          - unique
+          - not_null
+      - name: menu_code
+        data_tests:
+          - unique
+          - not_null

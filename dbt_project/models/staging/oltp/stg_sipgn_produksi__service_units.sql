@@ -1,4 +1,3 @@
--- Placeholder for sipgn_produksi.service_units staging model
 select
     id as service_unit_id,
     sppg_code,

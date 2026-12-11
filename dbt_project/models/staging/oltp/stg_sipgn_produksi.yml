@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: stg_sipgn_produksi__service_units
+    description: One row per SPPG service unit.
+    columns:
+      - name: service_unit_id
+        data_tests:
+          - unique
+          - not_null
+      - name: sppg_code
+        data_tests:
+          - unique
+          - not_null
+      - name: region_code
+        data_tests:
+          - not_null
+
+  - name: stg_sipgn_produksi__users
+    columns:
+      - name: user_id
+        data_tests:
+          - unique
+          - not_null
+      - name: service_unit_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__service_units')
+                field: service_unit_id
+      - name: email
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_sipgn_produksi__raw_ingredients
+    columns:
+      - name: raw_ingredient_id
+        data_tests:
+          - unique
+          - not_null
+      - name: ingredient_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_sipgn_produksi__menus
+    columns:
+      - name: menu_id
+        data_tests:
+          - unique
+          - not_null
+      - name: menu_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_sipgn_produksi__menu_compositions
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+            - menu_id
+            - raw_ingredient_id
+    columns:
+      - name: menu_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__menus')
+                field: menu_id
+      - name: raw_ingredient_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__raw_ingredients')
+                field: raw_ingredient_id
+
+  - name: stg_sipgn_produksi__production_plans
+    columns:
+      - name: production_plan_id
+        data_tests:
+          - unique
+          - not_null
+      - name: service_unit_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__service_units')
+                field: service_unit_id
+      - name: menu_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__menus')
+                field: menu_id
+      - name: production_date
+        data_tests:
+          - not_null
+
+  - name: stg_sipgn_produksi__production_realizations
+    columns:
+      - name: production_realization_id
+        data_tests:
+          - unique
+          - not_null
+      - name: production_batch_code
+        data_tests:
+          - unique
+          - not_null
+      - name: production_plan_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__production_plans')
+                field: production_plan_id
