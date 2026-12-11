@@ -6,78 +6,78 @@
 -- MASTER TABLES
 -- ----------------------------------------------------------------------------
 
-CREATE TABLE satuan_pelayanan (
+CREATE TABLE service_units (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    kode_sppg VARCHAR(32) NOT NULL UNIQUE,
-    nama_unit VARCHAR(150) NOT NULL,
-    alamat TEXT NOT NULL,
-    kode_wilayah VARCHAR(20) NOT NULL,
-    kapasitas_porsi_harian INTEGER NOT NULL CHECK (kapasitas_porsi_harian > 0),
-    status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    sppg_code VARCHAR(32) NOT NULL UNIQUE,
+    unit_name VARCHAR(150) NOT NULL,
+    address TEXT NOT NULL,
+    region_code VARCHAR(20) NOT NULL,
+    daily_portion_capacity INTEGER NOT NULL CHECK (daily_portion_capacity > 0),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE pengguna (
+CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    satuan_pelayanan_id UUID NOT NULL REFERENCES satuan_pelayanan(id),
-    nama_lengkap VARCHAR(150) NOT NULL,
-    peran VARCHAR(30) NOT NULL CHECK (peran IN ('ahli_gizi', 'koki', 'gudang', 'admin')),
+    service_unit_id UUID NOT NULL REFERENCES service_units(id),
+    full_name VARCHAR(150) NOT NULL,
+    role VARCHAR(30) NOT NULL CHECK (role IN ('nutritionist', 'chef', 'warehouse', 'admin')),
     email VARCHAR(150) NOT NULL UNIQUE,
-    status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE pemasok (
+CREATE TABLE suppliers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    nama_pemasok VARCHAR(150) NOT NULL,
-    jenis_pemasok VARCHAR(30) NOT NULL CHECK (jenis_pemasok IN ('umkm', 'koperasi', 'distributor')),
-    kontak VARCHAR(50) NOT NULL,
-    alamat TEXT NOT NULL,
-    status_verifikasi VARCHAR(30) NOT NULL DEFAULT 'menunggu' CHECK (status_verifikasi IN ('menunggu', 'terverifikasi', 'ditangguhkan')),
+    supplier_name VARCHAR(150) NOT NULL,
+    supplier_type VARCHAR(30) NOT NULL CHECK (supplier_type IN ('msme', 'cooperative', 'distributor')),
+    contact VARCHAR(50) NOT NULL,
+    address TEXT NOT NULL,
+    verification_status VARCHAR(30) NOT NULL DEFAULT 'pending' CHECK (verification_status IN ('pending', 'verified', 'suspended')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE bahan_baku (
+CREATE TABLE raw_ingredients (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    kode_bahan VARCHAR(32) NOT NULL UNIQUE,
-    nama_bahan VARCHAR(150) NOT NULL,
-    kategori VARCHAR(30) NOT NULL CHECK (kategori IN ('karbohidrat', 'protein', 'sayur', 'buah', 'bumbu')),
-    satuan_dasar VARCHAR(20) NOT NULL,
-    umur_simpan_hari INTEGER NOT NULL CHECK (umur_simpan_hari >= 0),
+    ingredient_code VARCHAR(32) NOT NULL UNIQUE,
+    ingredient_name VARCHAR(150) NOT NULL,
+    category VARCHAR(30) NOT NULL CHECK (category IN ('carbohydrate', 'protein', 'vegetable', 'fruit', 'seasoning')),
+    base_unit VARCHAR(20) NOT NULL,
+    shelf_life_days INTEGER NOT NULL CHECK (shelf_life_days >= 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE menu (
+CREATE TABLE menus (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    kode_menu VARCHAR(32) NOT NULL UNIQUE,
-    nama_menu VARCHAR(150) NOT NULL,
-    kategori_sasaran VARCHAR(30) NOT NULL CHECK (kategori_sasaran IN ('paud', 'sd', 'smp', 'sma', 'ibu_hamil')),
-    target_kalori NUMERIC(6,2) NOT NULL CHECK (target_kalori > 0),
-    target_protein_gr NUMERIC(6,2) NOT NULL CHECK (target_protein_gr >= 0),
-    status_aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    menu_code VARCHAR(32) NOT NULL UNIQUE,
+    menu_name VARCHAR(150) NOT NULL,
+    target_category VARCHAR(30) NOT NULL CHECK (target_category IN ('paud', 'sd', 'smp', 'sma', 'pregnant_women')),
+    target_calories NUMERIC(6,2) NOT NULL CHECK (target_calories > 0),
+    target_protein_g NUMERIC(6,2) NOT NULL CHECK (target_protein_g >= 0),
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE komposisi_menu (
+CREATE TABLE menu_compositions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    menu_id UUID NOT NULL REFERENCES menu(id) ON DELETE CASCADE,
-    bahan_baku_id UUID NOT NULL REFERENCES bahan_baku(id),
-    takaran_per_porsi NUMERIC(10,3) NOT NULL CHECK (takaran_per_porsi > 0),
-    satuan VARCHAR(20) NOT NULL,
-    UNIQUE (menu_id, bahan_baku_id)
+    menu_id UUID NOT NULL REFERENCES menus(id) ON DELETE CASCADE,
+    raw_ingredient_id UUID NOT NULL REFERENCES raw_ingredients(id),
+    quantity_per_portion NUMERIC(10,3) NOT NULL CHECK (quantity_per_portion > 0),
+    unit VARCHAR(20) NOT NULL,
+    UNIQUE (menu_id, raw_ingredient_id)
 );
 
-CREATE TABLE peralatan_dapur (
+CREATE TABLE kitchen_equipment (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    satuan_pelayanan_id UUID NOT NULL REFERENCES satuan_pelayanan(id),
-    nama_alat VARCHAR(150) NOT NULL,
-    kapasitas VARCHAR(50),
-    kondisi VARCHAR(30) NOT NULL DEFAULT 'baik' CHECK (kondisi IN ('baik', 'perlu_perawatan', 'rusak')),
+    service_unit_id UUID NOT NULL REFERENCES service_units(id),
+    equipment_name VARCHAR(150) NOT NULL,
+    capacity VARCHAR(50),
+    condition VARCHAR(30) NOT NULL DEFAULT 'good' CHECK (condition IN ('good', 'needs_maintenance', 'damaged')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -86,107 +86,107 @@ CREATE TABLE peralatan_dapur (
 -- TRANSACTIONAL TABLES
 -- ----------------------------------------------------------------------------
 
-CREATE TABLE rencana_produksi (
+CREATE TABLE production_plans (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    satuan_pelayanan_id UUID NOT NULL REFERENCES satuan_pelayanan(id),
-    menu_id UUID NOT NULL REFERENCES menu(id),
-    tanggal_produksi DATE NOT NULL,
-    target_porsi INTEGER NOT NULL CHECK (target_porsi > 0),
-    disetujui_oleh UUID REFERENCES pengguna(id),
-    status VARCHAR(30) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'disetujui', 'selesai')),
+    service_unit_id UUID NOT NULL REFERENCES service_units(id),
+    menu_id UUID NOT NULL REFERENCES menus(id),
+    production_date DATE NOT NULL,
+    target_portions INTEGER NOT NULL CHECK (target_portions > 0),
+    approved_by UUID REFERENCES users(id),
+    status VARCHAR(30) NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'approved', 'completed')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE penerimaan_bahan (
+CREATE TABLE ingredient_receipts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    satuan_pelayanan_id UUID NOT NULL REFERENCES satuan_pelayanan(id),
-    pemasok_id UUID NOT NULL REFERENCES pemasok(id),
-    nomor_faktur VARCHAR(64) NOT NULL,
-    tanggal_terima TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    diterima_oleh UUID NOT NULL REFERENCES pengguna(id),
-    catatan_kondisi TEXT,
+    service_unit_id UUID NOT NULL REFERENCES service_units(id),
+    supplier_id UUID NOT NULL REFERENCES suppliers(id),
+    invoice_number VARCHAR(64) NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    received_by UUID NOT NULL REFERENCES users(id),
+    condition_notes TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE detail_penerimaan_bahan (
+CREATE TABLE ingredient_receipt_details (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    penerimaan_bahan_id UUID NOT NULL REFERENCES penerimaan_bahan(id) ON DELETE CASCADE,
-    bahan_baku_id UUID NOT NULL REFERENCES bahan_baku(id),
-    kode_batch_pemasok VARCHAR(64),
-    jumlah_diterima NUMERIC(12,3) NOT NULL CHECK (jumlah_diterima > 0),
-    tanggal_kedaluwarsa DATE,
-    harga_satuan NUMERIC(14,2) NOT NULL CHECK (harga_satuan >= 0)
+    ingredient_receipt_id UUID NOT NULL REFERENCES ingredient_receipts(id) ON DELETE CASCADE,
+    raw_ingredient_id UUID NOT NULL REFERENCES raw_ingredients(id),
+    supplier_batch_code VARCHAR(64),
+    quantity_received NUMERIC(12,3) NOT NULL CHECK (quantity_received > 0),
+    expiry_date DATE,
+    unit_price NUMERIC(14,2) NOT NULL CHECK (unit_price >= 0)
 );
 
-CREATE TABLE mutasi_stok (
+CREATE TABLE stock_mutations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    satuan_pelayanan_id UUID NOT NULL REFERENCES satuan_pelayanan(id),
-    bahan_baku_id UUID NOT NULL REFERENCES bahan_baku(id),
-    jenis_mutasi VARCHAR(30) NOT NULL CHECK (jenis_mutasi IN ('masuk', 'pakai_produksi', 'rusak', 'penyesuaian')),
-    jumlah NUMERIC(12,3) NOT NULL,
-    referensi_id UUID,
-    waktu_mutasi TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    service_unit_id UUID NOT NULL REFERENCES service_units(id),
+    raw_ingredient_id UUID NOT NULL REFERENCES raw_ingredients(id),
+    mutation_type VARCHAR(30) NOT NULL CHECK (mutation_type IN ('inbound', 'production_use', 'damaged', 'adjustment')),
+    quantity NUMERIC(12,3) NOT NULL,
+    reference_id UUID,
+    mutated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE realisasi_produksi (
+CREATE TABLE production_realizations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    rencana_produksi_id UUID NOT NULL REFERENCES rencana_produksi(id),
-    kode_batch_produksi VARCHAR(64) NOT NULL UNIQUE,
-    waktu_mulai_masak TIMESTAMPTZ NOT NULL,
-    waktu_selesai_masak TIMESTAMPTZ,
-    jumlah_porsi_dihasilkan INTEGER NOT NULL DEFAULT 0 CHECK (jumlah_porsi_dihasilkan >= 0),
-    penanggung_jawab_id UUID NOT NULL REFERENCES pengguna(id),
-    status VARCHAR(30) NOT NULL DEFAULT 'proses' CHECK (status IN ('proses', 'siap_distribusi', 'ditolak')),
+    production_plan_id UUID NOT NULL REFERENCES production_plans(id),
+    production_batch_code VARCHAR(64) NOT NULL UNIQUE,
+    cooking_started_at TIMESTAMPTZ NOT NULL,
+    cooking_finished_at TIMESTAMPTZ,
+    portions_produced INTEGER NOT NULL DEFAULT 0 CHECK (portions_produced >= 0),
+    person_in_charge_id UUID NOT NULL REFERENCES users(id),
+    status VARCHAR(30) NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'ready_for_distribution', 'rejected')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE TABLE pemakaian_bahan_produksi (
+CREATE TABLE production_ingredient_usages (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    realisasi_produksi_id UUID NOT NULL REFERENCES realisasi_produksi(id) ON DELETE CASCADE,
-    bahan_baku_id UUID NOT NULL REFERENCES bahan_baku(id),
-    detail_penerimaan_id UUID NOT NULL REFERENCES detail_penerimaan_bahan(id),
-    jumlah_terpakai NUMERIC(12,3) NOT NULL CHECK (jumlah_terpakai > 0)
+    production_realization_id UUID NOT NULL REFERENCES production_realizations(id) ON DELETE CASCADE,
+    raw_ingredient_id UUID NOT NULL REFERENCES raw_ingredients(id),
+    ingredient_receipt_detail_id UUID NOT NULL REFERENCES ingredient_receipt_details(id),
+    quantity_used NUMERIC(12,3) NOT NULL CHECK (quantity_used > 0)
 );
 
-CREATE TABLE inspeksi_kualitas (
+CREATE TABLE quality_inspections (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    realisasi_produksi_id UUID NOT NULL REFERENCES realisasi_produksi(id),
-    diperiksa_oleh UUID NOT NULL REFERENCES pengguna(id),
-    waktu_inspeksi TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    suhu_makanan_c NUMERIC(5,2) NOT NULL,
-    hasil_organoleptik VARCHAR(20) NOT NULL CHECK (hasil_organoleptik IN ('layak', 'tidak_layak')),
-    sampel_disimpan BOOLEAN NOT NULL DEFAULT TRUE,
-    catatan TEXT
+    production_realization_id UUID NOT NULL REFERENCES production_realizations(id),
+    inspected_by UUID NOT NULL REFERENCES users(id),
+    inspected_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    food_temperature_c NUMERIC(5,2) NOT NULL,
+    organoleptic_result VARCHAR(20) NOT NULL CHECK (organoleptic_result IN ('pass', 'fail')),
+    sample_retained BOOLEAN NOT NULL DEFAULT TRUE,
+    notes TEXT
 );
 
-CREATE TABLE pengemasan_batch (
+CREATE TABLE batch_packaging (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    realisasi_produksi_id UUID NOT NULL REFERENCES realisasi_produksi(id),
-    kode_wadah VARCHAR(64) NOT NULL,
-    jumlah_porsi_per_wadah INTEGER NOT NULL CHECK (jumlah_porsi_per_wadah > 0),
-    waktu_kemas TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    status_serah_terima VARCHAR(30) NOT NULL DEFAULT 'menunggu_kurir' CHECK (status_serah_terima IN ('menunggu_kurir', 'diserahkan'))
+    production_realization_id UUID NOT NULL REFERENCES production_realizations(id),
+    container_code VARCHAR(64) NOT NULL,
+    portions_per_container INTEGER NOT NULL CHECK (portions_per_container > 0),
+    packaged_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    handover_status VARCHAR(30) NOT NULL DEFAULT 'awaiting_courier' CHECK (handover_status IN ('awaiting_courier', 'handed_over'))
 );
 
-CREATE TABLE limbah_produksi (
+CREATE TABLE production_waste (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    satuan_pelayanan_id UUID NOT NULL REFERENCES satuan_pelayanan(id),
-    realisasi_produksi_id UUID REFERENCES realisasi_produksi(id),
-    bahan_baku_id UUID REFERENCES bahan_baku(id),
-    jumlah NUMERIC(12,3) NOT NULL CHECK (jumlah > 0),
-    satuan VARCHAR(20) NOT NULL,
-    alasan_buang TEXT NOT NULL,
-    tanggal_catat TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (realisasi_produksi_id IS NOT NULL OR bahan_baku_id IS NOT NULL)
+    service_unit_id UUID NOT NULL REFERENCES service_units(id),
+    production_realization_id UUID REFERENCES production_realizations(id),
+    raw_ingredient_id UUID REFERENCES raw_ingredients(id),
+    quantity NUMERIC(12,3) NOT NULL CHECK (quantity > 0),
+    unit VARCHAR(20) NOT NULL,
+    disposal_reason TEXT NOT NULL,
+    recorded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (production_realization_id IS NOT NULL OR raw_ingredient_id IS NOT NULL)
 );
 
 -- ----------------------------------------------------------------------------
 -- INDEXES
 -- ----------------------------------------------------------------------------
-CREATE INDEX idx_rencana_produksi_sppg_tgl ON rencana_produksi(satuan_pelayanan_id, tanggal_produksi);
-CREATE INDEX idx_mutasi_stok_sppg_bahan_waktu ON mutasi_stok(satuan_pelayanan_id, bahan_baku_id, waktu_mutasi DESC);
-CREATE INDEX idx_detail_penerimaan_kedaluwarsa ON detail_penerimaan_bahan(bahan_baku_id, tanggal_kedaluwarsa);
-CREATE INDEX idx_pemakaian_bahan_detail ON pemakaian_bahan_produksi(detail_penerimaan_id);
-CREATE INDEX idx_pengemasan_batch_wadah ON pengemasan_batch(kode_wadah, status_serah_terima);
+CREATE INDEX idx_production_plans_sppg_date ON production_plans(service_unit_id, production_date);
+CREATE INDEX idx_stock_mutations_sppg_ingredient_time ON stock_mutations(service_unit_id, raw_ingredient_id, mutated_at DESC);
+CREATE INDEX idx_ingredient_receipt_details_expiry ON ingredient_receipt_details(raw_ingredient_id, expiry_date);
+CREATE INDEX idx_production_ingredient_usages_detail ON production_ingredient_usages(ingredient_receipt_detail_id);
+CREATE INDEX idx_batch_packaging_container ON batch_packaging(container_code, handover_status);
