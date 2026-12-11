@@ -16,3 +16,35 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: fct_mbg_distribution
+    description: MBG distribution fact at one row per shipment load and handover.
+    columns:
+      - name: distribution_key
+        data_tests:
+          - unique
+          - not_null
+      - name: shipment_load_id
+        data_tests:
+          - unique
+          - not_null
+      - name: menu_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_menus')
+                field: menu_key
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_key
+      - name: portions_loaded
+        data_tests:
+          - not_null
+      - name: portions_received
+        data_tests:
+          - not_null
