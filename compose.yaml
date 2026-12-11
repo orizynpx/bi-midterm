@@ -1,0 +1,191 @@
+# PostgreSQL 18+ stores data under /var/lib/postgresql/<major>/docker,
+# so named volumes must target /var/lib/postgresql (not /var/lib/postgresql/data).
+services:
+  # 1. Source OLTP PostgreSQL Database
+  pg_sipgn_produksi:
+    image: postgres:19-alpine
+    container_name: pg_sipgn_produksi
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: sipgn_produksi
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg_sipgn_produksi_data:/var/lib/postgresql
+      - ./scripts/sipgn_produksi_ddl.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pg_sipgn_distribusi:
+    image: postgres:19-alpine
+    container_name: pg_sipgn_distribusi
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: sipgn_distribusi
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg_sipgn_distribusi_data:/var/lib/postgresql
+      - ./scripts/sipgn_distribusi_ddl.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pg_sipgn_penerima_manfaat:
+    image: postgres:19-alpine
+    container_name: pg_sipgn_penerima_manfaat
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: sipgn_penerima_manfaat
+    ports:
+      - "5435:5432"
+    volumes:
+      - pg_sipgn_penerima_manfaat_data:/var/lib/postgresql
+      - ./scripts/sipgn_penerima_manfaat_ddl.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  oltp_seeder:
+    build:
+      context: .
+      dockerfile: ./docker/seeder.Dockerfile
+    container_name: oltp_seeder
+    depends_on:
+      pg_sipgn_produksi:
+        condition: service_healthy
+      pg_sipgn_distribusi:
+        condition: service_healthy
+      pg_sipgn_penerima_manfaat:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # SIPGN Produksi
+      PG_HOST_PRODUKSI: pg_sipgn_produksi
+      PG_PORT_PRODUKSI: 5432
+      PG_DB_PRODUKSI: sipgn_produksi
+      # SIPGN Distribusi
+      PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
+      PG_PORT_DISTRIBUSI: 5432
+      PG_DB_DISTRIBUSI: sipgn_distribusi
+      # SIPGN Penerima Manfaat
+      PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
+      PG_PORT_PENERIMA_MANFAAT: 5432
+      PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
+    volumes:
+      - ./scripts:/app/scripts:ro
+    command: ["python", "scripts/seed_all.py"]
+
+  # 2. Prefect Orchestration Server & UI (http://localhost:4200)
+  prefect_server:
+    image: prefecthq/prefect:3-latest
+    container_name: prefect_server
+    ports:
+      - "4200:4200"
+    environment:
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      PREFECT_API_DATABASE_CONNECTION_URL: sqlite+aiosqlite:////root/.prefect/prefect.db
+    volumes:
+      - prefect_data:/root/.prefect
+    command: ["prefect", "server", "start", "--host", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4200/api/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # 3. ETL & dbt Pipeline Runner (Polars + DuckDB + dbt + Prefect)
+  etl_pipeline:
+    build:
+      context: .
+      dockerfile: ./docker/etl.Dockerfile
+    container_name: etl_pipeline
+    depends_on:
+      pg_sipgn_produksi:
+        condition: service_healthy
+      pg_sipgn_distribusi:
+        condition: service_healthy
+      pg_sipgn_penerima_manfaat:
+        condition: service_healthy
+      oltp_seeder:
+        condition: service_completed_successfully
+      prefect_server:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # SIPGN Produksi
+      PG_HOST_PRODUKSI: pg_sipgn_produksi
+      PG_PORT_PRODUKSI: 5432
+      PG_DB_PRODUKSI: sipgn_produksi
+      # SIPGN Distribusi
+      PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
+      PG_PORT_DISTRIBUSI: 5432
+      PG_DB_DISTRIBUSI: sipgn_distribusi
+      # SIPGN Penerima Manfaat
+      PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
+      PG_PORT_PENERIMA_MANFAAT: 5432
+      PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
+      # Others
+      DUCKDB_PATH: /app/data/warehouse.duckdb
+      DBT_PROJECT_DIR: /app/dbt_project
+      DBT_PROFILES_DIR: /app/dbt_project
+      PREFECT_API_URL: http://prefect_server:4200/api
+    volumes:
+      - ./pipelines:/app/pipelines
+      - ./dbt_project:/app/dbt_project
+      - ./sources:/app/sources
+      - ./data:/app/data
+    command: ["python", "-m", "pipelines.flows.etl_pipeline"]
+
+  # 4. DuckDB Local UI in Read-Only Mode (http://localhost:4213)
+  # duckdb_ui:
+  #   image: duckdb/duckdb:latest
+  #   container_name: duckdb_ui
+  #   depends_on:
+  #     etl_pipeline:
+  #       condition: service_completed_successfully
+  #   ports:
+  #     - "4213:4213"
+  #   volumes:
+  #     - ./warehouse:/workspace
+  #   working_dir: /workspace
+  #   environment:
+  #     DUCKDB_UI_SERVER_HOST: 0.0.0.0
+  #   command: ["duckdb", "analytics.duckdb", "-readonly", "-c", "CALL start_ui_server();", "--interactive"]
+
+  # 5. Metabase for Data Visualization (http://localhost:3000)
+  metabase:
+    build:
+      context: .
+      dockerfile: ./docker/metabase.Dockerfile
+    container_name: metabase
+    depends_on:
+      etl_pipeline:
+        condition: service_completed_successfully
+    ports:
+      - "3000:3000"
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+      MB_DB_TYPE: h2
+    volumes:
+      - metabase_data:/metabase-data
+      - ./data:/data:ro
+
+volumes:
+  pg_sipgn_produksi_data:
+  pg_sipgn_distribusi_data:
+  pg_sipgn_penerima_manfaat_data:
+  prefect_data:
+  metabase_data:
