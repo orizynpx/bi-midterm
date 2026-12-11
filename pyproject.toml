@@ -1,17 +1,28 @@
 [project]
 name = "bi-midterm"
 version = "0.1.0"
-description = "Add your description here"
+description = "Business Intelligence midterm based on BGN and the MBG project"
 readme = "README.md"
 authors = [
     { name = "Orizyn", email = "" }
 ]
-requires-python = ">=3.14"
-dependencies = []
+requires-python = ">=3.15"
+dependencies = [
+    "duckdb>=2.0.1",
+    "dbt-duckdb>=1.11.1",
+    "polars>=2.1.0",
+    "fastexcel>=0.21.0",
+    "httpx>=0.28.1",
+    "prefect>=3.9.4",
+    "python-dotenv>=1.2.4",
+    "dlt[duckdb,postgres]>=1.33.0",
+    "prefect-dbt>=0.8.1",
+]
 
-[project.scripts]
-bi-midterm = "bi_midterm:main"
-
-[build-system]
-requires = ["uv_build>=0.12.21,<0.13.0"]
-build-backend = "uv_build"
+[dependency-groups]
+seeder = [
+    "adbc-driver-postgresql>=1.13.0",
+    "faker>=40.69.0",
+    "polars>=2.2.0",
+    "pyarrow>=26.0.1",
+]
