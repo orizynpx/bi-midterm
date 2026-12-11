@@ -15,7 +15,7 @@ wheels/
 # Ignoring warehouse/*.duckdb* (including .wal write-ahead log files)
 # ensures every docker compose up builds a fresh, reproducible warehouse
 # from your raw sources rather than shipping a stale binary file.
-data/*.duckdb*
+data/
 
 # Report
 docs/

@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: dim_regions
+    columns:
+      - name: region_key
+        data_tests:
+          - unique
+          - not_null
+      - name: region_code
+        data_tests:
+          - unique
+          - not_null

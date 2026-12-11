@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: stg_apis__wilayah_indonesia
+    columns:
+      - name: region_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_apis__bmkg
+    columns:
+      - name: adm4
+        data_tests:
+          - not_null
+      - name: local_datetime
+        data_tests:
+          - not_null
+
+  - name: stg_apis__searchalicious
+    columns:
+      - name: product_code
+        data_tests:
+          - not_null
+
+  - name: stg_apis__openfoodfacts
+    columns:
+      - name: product_code
+        data_tests:
+          - unique
+          - not_null
