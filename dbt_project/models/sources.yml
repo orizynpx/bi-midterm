@@ -19,6 +19,7 @@ sources:
     schema: raw_sipgn_produksi
     tables:
       - name: service_units
+      - name: users
       - name: menus
       - name: menu_compositions
       - name: raw_ingredients
