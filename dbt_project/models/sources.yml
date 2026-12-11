@@ -1,0 +1,41 @@
+version: 2
+
+sources:
+  - name: raw_files
+    schema: raw_files
+    tables:
+      - name: crm_complaints
+      - name: sppg_partner_scorecard
+
+  - name: raw_apis
+    schema: raw_apis
+    tables:
+      - name: wilayah_indonesia
+      - name: bmkg_weather
+      - name: openfoodfacts_nutrition
+      - name: searchalicious
+
+  - name: raw_sipgn_produksi
+    schema: raw_sipgn_produksi
+    tables:
+      - name: service_units
+      - name: menus
+      - name: menu_compositions
+      - name: raw_ingredients
+      - name: production_plans
+      - name: production_realizations
+
+  - name: raw_sipgn_distribusi
+    schema: raw_sipgn_distribusi
+    tables:
+      - name: distribution_points
+      - name: delivery_orders
+      - name: shipment_loads
+      - name: handovers
+
+  - name: raw_sipgn_penerima_manfaat
+    schema: raw_sipgn_penerima_manfaat
+    tables:
+      - name: recipient_institutions
+      - name: beneficiaries
+      - name: daily_distributions
