@@ -1,0 +1,50 @@
+name: 'bi_midterm'
+version: '1.0.0'
+config-version: 2
+
+# Match this to the profile name in profiles.yml.
+profile: 'bi_midterm'
+
+# dbt v2 is GA (December 2026), but this stack is constrained to dbt v1:
+# prefect-dbt 0.8.1 depends on dbt-core, and dbt-duckdb 1.11.x is the
+# DuckDB adapter for dbt Core. uv.lock pins dbt-core 1.12.8.
+require-dbt-version: [">=1.12.0", "<2.0.0"]
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+  - "logs"
+
+# Keep local runs and CI quiet and deterministic.
+flags:
+  send_anonymous_usage_stats: false
+
+# dbt's default generate_schema_name macro prefixes custom schemas with the
+# target schema from profiles.yml. With target.schema = analytics, models land
+# in analytics_staging, analytics_intermediate, and analytics_marts.
+#
+# Add a nested +schema here only when a mart subfolder actually exists;
+# dbt v2 treats unused config paths as errors, and dbt v1 warns about them.
+models:
+  bi_midterm:
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ["staging"]
+
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+      +tags: ["intermediate"]
+
+    marts:
+      +materialized: table
+      +schema: marts
+      +tags: ["marts"]
+
+# Persist test failures for inspection instead of only returning them to stdout.
+data_tests:
+  +store_failures: true

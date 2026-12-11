@@ -1,0 +1,6 @@
+packages:
+  # Latest dbt_utils Hub release as of December 2026.
+  # v2-compatible (requires dbt >=1.3.0, <3.0.0), so it also works if the
+  # project later moves from dbt Core 1.12 to dbt v2.
+  - package: dbt-labs/dbt_utils
+    version: 1.4.2

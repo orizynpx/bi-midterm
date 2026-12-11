@@ -1,0 +1,22 @@
+# Project-local profile (no secrets are stored here).
+#
+# From the repository root:
+#   uv run dbt <command> --project-dir dbt_project --profiles-dir dbt_project
+#
+# docker/etl.Dockerfile and compose.yaml set DBT_PROJECT_DIR and
+# DBT_PROFILES_DIR, so the container can run dbt without extra flags.
+bi_midterm:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+
+      # compose.yaml sets DUCKDB_PATH=/app/data/warehouse.duckdb.
+      # The fallback is resolved from the working directory; the command in
+      # the header runs from the repository root and writes to data/.
+      path: "{{ env_var('DUCKDB_PATH', 'data/warehouse.duckdb') }}"
+
+      # dbt prefixes custom schemas with this value:
+      # analytics_staging, analytics_intermediate, analytics_marts, ...
+      schema: analytics
+      threads: 4
