@@ -11,3 +11,33 @@ models:
       - name: calories_kcal
         data_tests:
           - not_null
+
+  - name: int_beneficiary_profiles
+    description: Beneficiary attributes joined to institution, group, and region.
+    columns:
+      - name: beneficiary_id
+        data_tests:
+          - unique
+          - not_null
+      - name: age_band
+        data_tests:
+          - not_null
+
+  - name: int_distribution_weather
+    description: Daily weather forecast per SPPG delivery date.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - service_unit_id
+              - delivery_date
+    columns:
+      - name: service_unit_id
+        data_tests:
+          - not_null
+      - name: delivery_date
+        data_tests:
+          - not_null
+      - name: adm4
+        data_tests:
+          - not_null

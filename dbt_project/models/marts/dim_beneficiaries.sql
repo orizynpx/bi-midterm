@@ -1,0 +1,22 @@
+select
+    {{ dbt_utils.generate_surrogate_key(['beneficiary_id']) }} as beneficiary_key,
+    beneficiary_id,
+    full_name,
+    date_of_birth,
+    age_years,
+    age_band,
+    gender,
+    target_category,
+    is_active,
+    recipient_institution_id,
+    institution_code,
+    institution_name,
+    institution_type,
+    region_code,
+    region_key,
+    regency_name,
+    province_name,
+    target_group_id,
+    group_name,
+    academic_period
+from {{ ref('int_beneficiary_profiles') }}

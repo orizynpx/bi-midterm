@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: stg_sipgn_distribusi__distribution_points
+    columns:
+      - name: distribution_point_id
+        data_tests:
+          - unique
+          - not_null
+      - name: point_code
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_sipgn_distribusi__delivery_orders
+    columns:
+      - name: delivery_order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: delivery_order_number
+        data_tests:
+          - unique
+          - not_null
+      - name: service_unit_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__service_units')
+                field: service_unit_id
+      - name: delivery_date
+        data_tests:
+          - not_null
+
+  - name: stg_sipgn_distribusi__shipment_loads
+    columns:
+      - name: shipment_load_id
+        data_tests:
+          - unique
+          - not_null
+      - name: delivery_order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_distribusi__delivery_orders')
+                field: delivery_order_id
+      - name: distribution_point_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_distribusi__distribution_points')
+                field: distribution_point_id
+      - name: production_batch_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_produksi__production_realizations')
+                field: production_batch_code
+
+  - name: stg_sipgn_distribusi__handovers
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - delivery_order_id
+              - distribution_point_id
+    columns:
+      - name: handover_id
+        data_tests:
+          - unique
+          - not_null
+      - name: delivery_order_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_distribusi__delivery_orders')
+                field: delivery_order_id
+      - name: distribution_point_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_sipgn_distribusi__distribution_points')
+                field: distribution_point_id

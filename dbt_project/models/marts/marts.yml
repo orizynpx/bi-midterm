@@ -11,3 +11,22 @@ models:
         data_tests:
           - unique
           - not_null
+
+  - name: dim_beneficiaries
+    description: Beneficiary dimension with institution, group, and region context.
+    columns:
+      - name: beneficiary_key
+        data_tests:
+          - unique
+          - not_null
+      - name: beneficiary_id
+        data_tests:
+          - unique
+          - not_null
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_key

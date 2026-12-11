@@ -11,6 +11,20 @@ CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "api_cache"
 DEFAULT_TIMEOUT = 20.0
 USER_AGENT = "bi-midterm-etl/0.1 (https://github.com/orizyn/bi_midterm)"
 
+# One representative desa per SPPG region. The BMKG forecast endpoint requires
+# a full adm4 code; these come from api-wilayah-indo's desa listings.
+WEATHER_STATIONS = {
+    "3171": "31.71.01.1001",
+    "3172": "31.72.01.1001",
+    "3173": "31.73.01.1001",
+    "3273": "32.73.01.1001",
+    "3374": "33.74.01.1001",
+    "3578": "35.78.01.1001",
+    "1271": "12.71.01.1001",
+    "5171": "51.71.01.1001",
+    "7371": "73.71.01.1001",
+}
+
 
 def _fetch_json(url: str, cache_name: str, force_refresh: bool = False) -> Any:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -86,6 +100,14 @@ def extract_bmkg_weather(
                     }
                 )
     return pl.DataFrame(rows)
+
+
+def extract_bmkg_weather_all(force_refresh: bool = False) -> pl.DataFrame:
+    frames = [
+        extract_bmkg_weather(adm4=adm4, force_refresh=force_refresh)
+        for adm4 in WEATHER_STATIONS.values()
+    ]
+    return pl.concat([frame for frame in frames if frame.height > 0], how="vertical")
 
 
 def extract_searchalicious(

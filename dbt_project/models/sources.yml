@@ -29,6 +29,10 @@ sources:
   - name: raw_sipgn_distribusi
     schema: raw_sipgn_distribusi
     tables:
+      - name: fleet_vehicles
+      - name: couriers
+      - name: routes
+      - name: container_assets
       - name: distribution_points
       - name: delivery_orders
       - name: shipment_loads
@@ -38,5 +42,8 @@ sources:
     schema: raw_sipgn_penerima_manfaat
     tables:
       - name: recipient_institutions
+      - name: target_groups
+      - name: field_officers
       - name: beneficiaries
+      - name: shipment_receipts
       - name: daily_distributions

@@ -23,6 +23,7 @@ _POLARS_TO_DUCKDB = {
     pl.Date: "DATE",
     pl.Datetime: "TIMESTAMPTZ",
     pl.Time: "TIME",
+    pl.Binary: "BLOB",
 }
 
 
