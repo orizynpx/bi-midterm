@@ -17,10 +17,6 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "dlt[duckdb,postgres]>=1.33.0",
     "prefect-dbt>=0.8.1",
-]
-
-[dependency-groups]
-seeder = [
     "adbc-driver-postgresql>=1.13.0",
     "faker>=40.69.0",
     "polars>=2.2.0",

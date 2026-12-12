@@ -71,6 +71,7 @@ services:
     env_file:
       - .env
     environment:
+      PYTHONPATH: /app
       # SIPGN Produksi
       PG_HOST_PRODUKSI: pg_sipgn_produksi
       PG_PORT_PRODUKSI: 5432
@@ -85,6 +86,7 @@ services:
       PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
     volumes:
       - ./scripts:/app/scripts:ro
+      - ./pipelines:/app/pipelines:ro
     command: ["python", "scripts/seed_all.py"]
 
   # 2. Prefect Orchestration Server & UI (http://localhost:4200)

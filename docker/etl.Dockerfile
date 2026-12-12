@@ -1,9 +1,10 @@
-FROM ghcr.io/astral-sh/uv:python3.15-trixie-slim
+FROM python:3.15-slim-trixie
 
-# git is available for dbt deps packages that are installed from Git.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
+
+RUN pip install --no-cache-dir uv
 
 WORKDIR /app
 
@@ -15,7 +16,6 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DBT_PROFILES_DIR=/app/dbt_project \
     PATH="/app/.venv/bin:$PATH"
 
-# Install the pipeline runtime dependencies
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-install-project
 

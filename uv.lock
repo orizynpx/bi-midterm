@@ -216,44 +216,35 @@ name = "bi-midterm"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "adbc-driver-postgresql" },
     { name = "dbt-duckdb" },
     { name = "dlt", extra = ["duckdb", "postgres"] },
     { name = "duckdb" },
+    { name = "faker" },
     { name = "fastexcel" },
     { name = "httpx" },
     { name = "polars" },
     { name = "prefect" },
     { name = "prefect-dbt" },
-    { name = "python-dotenv" },
-]
-
-[package.dev-dependencies]
-seeder = [
-    { name = "adbc-driver-postgresql" },
-    { name = "faker" },
-    { name = "polars" },
     { name = "pyarrow" },
+    { name = "python-dotenv" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "adbc-driver-postgresql", specifier = ">=1.13.0" },
     { name = "dbt-duckdb", specifier = ">=1.11.1" },
     { name = "dlt", extras = ["duckdb", "postgres"], specifier = ">=1.33.0" },
     { name = "duckdb", specifier = ">=2.0.1" },
+    { name = "faker", specifier = ">=40.69.0" },
     { name = "fastexcel", specifier = ">=0.21.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "polars", specifier = ">=2.1.0" },
+    { name = "polars", specifier = ">=2.2.0" },
     { name = "prefect", specifier = ">=3.9.4" },
     { name = "prefect-dbt", specifier = ">=0.8.1" },
-    { name = "python-dotenv", specifier = ">=1.2.4" },
-]
-
-[package.metadata.requires-dev]
-seeder = [
-    { name = "adbc-driver-postgresql", specifier = ">=1.13.0" },
-    { name = "faker", specifier = ">=40.69.0" },
-    { name = "polars", specifier = ">=2.2.0" },
     { name = "pyarrow", specifier = ">=26.0.1" },
+    { name = "python-dotenv", specifier = ">=1.2.4" },
 ]
 
 [[package]]
