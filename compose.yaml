@@ -72,6 +72,12 @@ services:
       - .env
     environment:
       PYTHONPATH: /app
+      # Simulation scale for the seeded OLTP databases.
+      SIM_SPPG_COUNT: "50"
+      SIM_DAYS: "30"
+      SIM_INSTITUTIONS_PER_SPPG: "3"
+      SIM_BENEFICIARIES_PER_INSTITUTION: "20"
+      SIM_END_DATE: "2026-12-13"
       # SIPGN Produksi
       PG_HOST_PRODUKSI: pg_sipgn_produksi
       PG_PORT_PRODUKSI: 5432
@@ -97,6 +103,9 @@ services:
       - "4200:4200"
     environment:
       PREFECT_SERVER_API_HOST: 0.0.0.0
+      # Browser-facing API URL. DERIVED DEFAULT BECOMES http://0.0.0.0:4200/api,
+      # which browsers cannot reach -> "Unable to connect to Prefect server".
+      PREFECT_SERVER_UI_API_URL: http://localhost:4200/api
       PREFECT_API_DATABASE_CONNECTION_URL: sqlite+aiosqlite:////root/.prefect/prefect.db
     volumes:
       - prefect_data:/root/.prefect
@@ -127,6 +136,16 @@ services:
     env_file:
       - .env
     environment:
+      # Postgres is the source of truth. The synthetic generator is only a
+      # fallback for local runs outside Docker.
+      USE_SYNTHETIC_OLTP: "false"
+      ALLOW_SYNTHETIC_FALLBACK: "false"
+      # Simulation scale used if the fallback runs.
+      SIM_SPPG_COUNT: "50"
+      SIM_DAYS: "30"
+      SIM_INSTITUTIONS_PER_SPPG: "3"
+      SIM_BENEFICIARIES_PER_INSTITUTION: "20"
+      SIM_END_DATE: "2026-12-13"
       # SIPGN Produksi
       PG_HOST_PRODUKSI: pg_sipgn_produksi
       PG_PORT_PRODUKSI: 5432
@@ -183,6 +202,8 @@ services:
       MB_DB_TYPE: h2
     volumes:
       - metabase_data:/metabase-data
+      # Read-only keeps the ETL writer safe. When adding the DuckDB data
+      # source, enable the driver's "Read Only" option for /data/warehouse.duckdb.
       - ./data:/data:ro
 
 volumes:
