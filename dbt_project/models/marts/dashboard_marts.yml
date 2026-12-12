@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: mart_sppg_daily_performance
+    description: Daily production, delivery, quality and complaint KPIs per SPPG.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - service_unit_key
+              - date_key
+    columns:
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: mart_inventory_daily
+    description: Daily stock in, usage, damage and closing balance per ingredient.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - service_unit_key
+              - date_key
+              - ingredient_key
+    columns:
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+
+  - name: mart_beneficiary_coverage
+    description: Daily sampled beneficiary coverage per institution.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - service_unit_key
+              - date_key
+              - institution_key
+    columns:
+      - name: institution_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_institution')
+                field: institution_key
+
+  - name: mart_quality_compliance
+    description: Daily inspection pass rate, waste and complaint resolution per SPPG.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - service_unit_key
+              - date_key
+    columns:
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+
+  - name: mart_executive_kpi
+    description: National daily executive KPI roll-up with sample scaling.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+      - name: active_units
+        data_tests: [not_null]
+      - name: sample_scale_factor
+        data_tests: [not_null]

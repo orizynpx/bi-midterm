@@ -41,3 +41,76 @@ models:
       - name: adm4
         data_tests:
           - not_null
+
+  - name: int_point_directory
+    description: Point -> institution -> route -> SPPG resolution.
+    columns:
+      - name: distribution_point_id
+        data_tests: [unique, not_null]
+      - name: recipient_institution_id
+        data_tests: [unique, not_null]
+      - name: service_unit_id
+        data_tests: [not_null]
+
+  - name: int_production_batches
+    description: Production plan, realization, quality and cost per batch.
+    columns:
+      - name: production_realization_id
+        data_tests: [unique, not_null]
+      - name: production_batch_code
+        data_tests: [unique, not_null]
+
+  - name: int_delivery_trips
+    description: Delivery order enriched with load, handover, incident and tracking roll-ups.
+    columns:
+      - name: delivery_order_id
+        data_tests: [unique, not_null]
+
+  - name: int_shipment_handovers
+    description: Shipment load and handover with receipt and sampled distribution counts.
+    columns:
+      - name: shipment_load_id
+        data_tests: [unique, not_null]
+      - name: handover_id
+        data_tests: [unique, not_null]
+
+  - name: int_meal_services
+    description: Daily beneficiary meal service with coverage weight and menu nutrition.
+    columns:
+      - name: daily_distribution_id
+        data_tests: [unique, not_null]
+
+  - name: int_inventory_movements
+    description: Priced stock mutations by ingredient and movement type.
+    columns:
+      - name: stock_mutation_id
+        data_tests: [unique, not_null]
+
+  - name: int_quality_events
+    description: Quality inspection joined to batch and waste context.
+    columns:
+      - name: quality_inspection_id
+        data_tests: [unique, not_null]
+
+  - name: int_complaints
+    description: CRM complaint tickets mapped to SPPG and region.
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+
+  - name: int_partner_scorecards
+    description: SPPG partner scorecards mapped to service units.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sppg_code
+              - evaluation_period
+
+  - name: int_beneficiary_nutrition
+    description: Anthropometric measurements joined to beneficiary and institution.
+    columns:
+      - name: anthropometric_measurement_id
+        data_tests: [unique, not_null]
+      - name: bmi
+        data_tests: [not_null]

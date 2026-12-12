@@ -1,0 +1,151 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Conformed daily calendar covering the loaded production window.
+    columns:
+      - name: date_key
+        data_tests: [unique, not_null]
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_service_unit
+    description: SPPG service unit dimension joined to region.
+    columns:
+      - name: service_unit_key
+        data_tests: [unique, not_null]
+      - name: service_unit_id
+        data_tests: [unique, not_null]
+      - name: sppg_code
+        data_tests: [unique, not_null]
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_key
+
+  - name: dim_distribution_point
+    description: Delivery point resolved to its institution and SPPG.
+    columns:
+      - name: distribution_point_key
+        data_tests: [unique, not_null]
+      - name: distribution_point_id
+        data_tests: [unique, not_null]
+      - name: recipient_institution_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_institution')
+                field: recipient_institution_id
+
+  - name: dim_institution
+    description: Recipient institution dimension.
+    columns:
+      - name: institution_key
+        data_tests: [unique, not_null]
+      - name: recipient_institution_id
+        data_tests: [unique, not_null]
+      - name: region_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_key
+
+  - name: dim_target_group
+    description: Class or posyandu group within an institution.
+    columns:
+      - name: target_group_key
+        data_tests: [unique, not_null]
+      - name: target_group_id
+        data_tests: [unique, not_null]
+      - name: recipient_institution_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_institution')
+                field: recipient_institution_id
+
+  - name: dim_ingredients
+    description: Raw ingredient dimension enriched with nutrition reference data.
+    columns:
+      - name: ingredient_key
+        data_tests: [unique, not_null]
+      - name: raw_ingredient_id
+        data_tests: [unique, not_null]
+      - name: ingredient_code
+        data_tests: [unique, not_null]
+
+  - name: dim_suppliers
+    description: Verified and pending ingredient suppliers.
+    columns:
+      - name: supplier_key
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests: [unique, not_null]
+      - name: supplier_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["msme", "cooperative", "distributor"]
+
+  - name: dim_employees
+    description: Union of SPPG staff and field officers.
+    columns:
+      - name: employee_key
+        data_tests: [unique, not_null]
+      - name: employee_id
+        data_tests: [unique, not_null]
+      - name: employee_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["sppg_staff", "field_officer"]
+
+  - name: dim_vehicles
+    columns:
+      - name: vehicle_key
+        data_tests: [unique, not_null]
+      - name: fleet_vehicle_id
+        data_tests: [unique, not_null]
+
+  - name: dim_couriers
+    columns:
+      - name: courier_key
+        data_tests: [unique, not_null]
+      - name: courier_id
+        data_tests: [unique, not_null]
+
+  - name: dim_routes
+    columns:
+      - name: route_key
+        data_tests: [unique, not_null]
+      - name: route_id
+        data_tests: [unique, not_null]
+
+  - name: dim_complaint_category
+    description: Junk dimension for complaint category, severity and channel.
+    columns:
+      - name: complaint_category_key
+        data_tests: [unique, not_null]
+
+  - name: dim_evaluation_period
+    description: Partner scorecard evaluation periods.
+    columns:
+      - name: evaluation_period_key
+        data_tests: [unique, not_null]
+      - name: evaluation_period
+        data_tests: [unique, not_null]
+
+  - name: dim_scorecard_grade
+    description: Partner scorecard grade bands.
+    columns:
+      - name: scorecard_grade_key
+        data_tests: [unique, not_null]
+      - name: overall_grade
+        data_tests: [unique, not_null]

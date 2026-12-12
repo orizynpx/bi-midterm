@@ -47,8 +47,8 @@ models:
 
 seeds:
   bi_midterm:
-    +schema: seeds
+    +schema: reference
 
-# Persist test failures for inspection instead of only returning them to stdout.
+# Keep test failures out of the BI schema; inspect via `dbt test` output.
 data_tests:
-  +store_failures: true
+  +store_failures: false

@@ -4,15 +4,15 @@ with beneficiaries as (
 
 ),
 
-institutions as (
-
-    select * from {{ ref('stg_sipgn_penerima_manfaat__recipient_institutions') }}
-
-),
-
 groups as (
 
     select * from {{ ref('stg_sipgn_penerima_manfaat__target_groups') }}
+
+),
+
+points as (
+
+    select * from {{ ref('int_point_directory') }}
 
 ),
 
@@ -32,11 +32,14 @@ profiles as (
         b.gender,
         b.target_category,
         b.is_active,
-        i.recipient_institution_id,
-        i.institution_code,
-        i.institution_name,
-        i.institution_type,
-        i.region_code,
+        p.recipient_institution_id,
+        p.institution_code,
+        p.institution_name,
+        p.institution_type,
+        p.distribution_point_id,
+        p.service_unit_id,
+        p.sppg_code,
+        p.region_code,
         r.region_key,
         r.regency_name,
         r.province_name,
@@ -44,12 +47,12 @@ profiles as (
         g.group_name,
         g.academic_period
     from beneficiaries as b
-    inner join institutions as i
-        on b.recipient_institution_id = i.recipient_institution_id
+    inner join points as p
+        on b.recipient_institution_id = p.recipient_institution_id
     inner join groups as g
         on b.target_group_id = g.target_group_id
     left join regions as r
-        on i.region_code = r.region_code
+        on p.region_code = r.region_code
 
 )
 
@@ -72,6 +75,9 @@ select
     institution_code,
     institution_name,
     institution_type,
+    distribution_point_id,
+    service_unit_id,
+    sppg_code,
     region_code,
     region_key,
     regency_name,

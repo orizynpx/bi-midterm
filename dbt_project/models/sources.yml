@@ -20,23 +20,37 @@ sources:
     tables:
       - name: service_units
       - name: users
+      - name: suppliers
+      - name: raw_ingredients
       - name: menus
       - name: menu_compositions
-      - name: raw_ingredients
+      - name: kitchen_equipment
       - name: production_plans
+      - name: ingredient_receipts
+      - name: ingredient_receipt_details
+      - name: stock_mutations
       - name: production_realizations
+      - name: production_ingredient_usages
+      - name: quality_inspections
+      - name: batch_packaging
+      - name: production_waste
 
   - name: raw_sipgn_distribusi
     schema: raw_sipgn_distribusi
     tables:
       - name: fleet_vehicles
       - name: couriers
-      - name: routes
-      - name: container_assets
       - name: distribution_points
+      - name: routes
+      - name: route_stops
+      - name: container_assets
       - name: delivery_orders
       - name: shipment_loads
+      - name: tracking_logs
       - name: handovers
+      - name: distribution_incidents
+      - name: container_returns
+      - name: container_return_details
 
   - name: raw_sipgn_penerima_manfaat
     schema: raw_sipgn_penerima_manfaat
@@ -45,5 +59,10 @@ sources:
       - name: target_groups
       - name: field_officers
       - name: beneficiaries
+      - name: allergies_restrictions
       - name: shipment_receipts
       - name: daily_distributions
+      - name: consumption_feedback
+      - name: anthropometric_measurements
+      - name: health_incident_reports
+      - name: beneficiary_mutation_history

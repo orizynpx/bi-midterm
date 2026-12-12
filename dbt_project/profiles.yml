@@ -16,6 +16,12 @@ bi_midterm:
       # the header runs from the repository root and writes to data/.
       path: "{{ env_var('DUCKDB_PATH', 'data/warehouse.duckdb') }}"
 
+      # Metabase's DuckDB driver bundles DuckDB 1.5.6, which cannot read files
+      # created with DuckDB 2.x's default storage format (v69). New warehouse
+      # files must be created at v1.5 storage so Metabase can open them.
+      settings:
+        storage_compatibility_version: v1.5.0
+
       # dbt prefixes custom schemas with this value:
       # analytics_staging, analytics_intermediate, analytics_marts, ...
       schema: analytics

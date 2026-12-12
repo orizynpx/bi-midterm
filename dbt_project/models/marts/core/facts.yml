@@ -1,0 +1,309 @@
+version: 2
+
+models:
+  - name: fct_production_batch
+    description: One row per production realization; grain is production_batch_code.
+    columns:
+      - name: production_batch_key
+        data_tests: [unique, not_null]
+      - name: production_realization_id
+        data_tests: [unique, not_null]
+      - name: production_batch_code
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: menu_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_menus')
+                field: menu_key
+      - name: portions_produced
+        data_tests: [not_null]
+
+  - name: fct_delivery_trip
+    description: One row per delivery order; grain is delivery_order_id.
+    columns:
+      - name: delivery_trip_key
+        data_tests: [unique, not_null]
+      - name: delivery_order_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: vehicle_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_vehicles')
+                field: vehicle_key
+      - name: courier_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_couriers')
+                field: courier_key
+
+  - name: fct_distribution_load
+    description: One row per shipment load and handover; grain is shipment_load_id.
+    columns:
+      - name: distribution_load_key
+        data_tests: [unique, not_null]
+      - name: shipment_load_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: menu_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_menus')
+                field: menu_key
+      - name: distribution_point_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_distribution_point')
+                field: distribution_point_key
+      - name: institution_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_institution')
+                field: institution_key
+      - name: acceptance_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["matched", "short", "rejected"]
+      - name: portions_loaded
+        data_tests: [not_null]
+
+  - name: fct_meal_service
+    description: One row per sampled beneficiary per distribution day.
+    columns:
+      - name: meal_service_key
+        data_tests: [unique, not_null]
+      - name: daily_distribution_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: beneficiary_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_beneficiaries')
+                field: beneficiary_key
+      - name: institution_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_institution')
+                field: institution_key
+      - name: target_group_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_target_group')
+                field: target_group_key
+      - name: receipt_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["received", "absent", "rejected_by_recipient"]
+
+  - name: fct_inventory_movement
+    description: One row per ingredient stock mutation (receipt, usage, damage).
+    columns:
+      - name: inventory_movement_key
+        data_tests: [unique, not_null]
+      - name: stock_mutation_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: ingredient_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_ingredients')
+                field: ingredient_key
+      - name: mutation_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["inbound", "production_use", "damaged", "adjustment"]
+
+  - name: fct_quality_inspection
+    description: One row per production batch quality inspection.
+    columns:
+      - name: quality_inspection_key
+        data_tests: [unique, not_null]
+      - name: quality_inspection_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: service_unit_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: quality_pass
+        data_tests: [not_null]
+
+  - name: fct_complaint
+    description: One row per public complaint ticket.
+    columns:
+      - name: complaint_key
+        data_tests: [unique, not_null]
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: service_unit_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: complaint_category_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_complaint_category')
+                field: complaint_category_key
+      - name: severity
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["low", "medium", "high", "critical"]
+
+  - name: fct_partner_scorecard
+    description: One row per SPPG per evaluation period.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - sppg_code
+              - evaluation_period
+    columns:
+      - name: partner_scorecard_key
+        data_tests: [unique, not_null]
+      - name: sppg_code
+        data_tests: [not_null]
+      - name: service_unit_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_service_unit')
+                field: service_unit_key
+      - name: evaluation_period_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_evaluation_period')
+                field: evaluation_period_key
+      - name: scorecard_grade_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_scorecard_grade')
+                field: scorecard_grade_key
+
+  - name: fct_beneficiary_measurement
+    description: One row per anthropometric measurement.
+    columns:
+      - name: beneficiary_measurement_key
+        data_tests: [unique, not_null]
+      - name: anthropometric_measurement_id
+        data_tests: [unique, not_null]
+      - name: beneficiary_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_beneficiaries')
+                field: beneficiary_key
+      - name: nutritional_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - severely_underweight
+                  - underweight
+                  - normal
+                  - overweight_risk
