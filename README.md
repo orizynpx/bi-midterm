@@ -53,6 +53,27 @@ read-only; the driver flag prevents DuckDB from attempting a write lock.
 Scale can be changed in `compose.yaml` or with environment variables
 (`SIM_SPPG_COUNT`, `SIM_DAYS`, `SIM_BENEFICIARIES_PER_INSTITUTION`).
 
+## Schedule
+
+The optional `etl_scheduler` Compose profile serves the existing ETL flow as a
+Prefect deployment named `mbg-etl-daily`, scheduled daily at 02:00
+Asia/Jakarta.
+
+```bash
+# Start the scheduler. Dependencies (Postgres, Prefect server) start too.
+docker compose --profile scheduled up -d etl_scheduler
+
+# Trigger one run immediately instead of waiting for 02:00.
+PREFECT_API_URL=http://localhost:4200/api \
+  .venv/bin/prefect deployment run "mbg-etl-pipeline/mbg-etl-daily"
+```
+
+The default `docker compose up` path is unchanged; the scheduler only starts
+when the `scheduled` profile is enabled. Inspect the deployment schedule and
+run history at http://localhost:4200/deployments; use its **Run** button to
+trigger a manual test run. Seed the OLTP databases first if the stack is
+fresh.
+
 ## Local dbt
 
 ```bash

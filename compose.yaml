@@ -170,7 +170,73 @@ services:
       - ./data:/app/data
     command: ["python", "-m", "pipelines.flows.etl_pipeline"]
 
-  # 4. DuckDB Local UI in Read-Only Mode (http://localhost:4213)
+  # 4. Prefect Scheduler (optional, http://localhost:4200/deployments)
+  # Serves the existing ETL flow as the `mbg-etl-daily` deployment with a
+  # daily cron schedule. Kept behind a Compose profile so the default
+  # bootstrap path (`docker compose up`) is unchanged.
+  etl_scheduler:
+    build:
+      context: .
+      dockerfile: ./docker/etl.Dockerfile
+    container_name: etl_scheduler
+    profiles: ["scheduled"]
+    restart: unless-stopped
+    depends_on:
+      pg_sipgn_produksi:
+        condition: service_healthy
+      pg_sipgn_distribusi:
+        condition: service_healthy
+      pg_sipgn_penerima_manfaat:
+        condition: service_healthy
+      prefect_server:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Same runtime contract as etl_pipeline. PYTHONPATH lets the Prefect
+      # CLI resolve `pipelines.flows.etl_pipeline` from /app.
+      PYTHONPATH: /app
+      USE_SYNTHETIC_OLTP: "false"
+      ALLOW_SYNTHETIC_FALLBACK: "false"
+      SIM_SPPG_COUNT: "50"
+      SIM_DAYS: "30"
+      SIM_INSTITUTIONS_PER_SPPG: "3"
+      SIM_BENEFICIARIES_PER_INSTITUTION: "20"
+      SIM_END_DATE: "2026-12-13"
+      PG_HOST_PRODUKSI: pg_sipgn_produksi
+      PG_PORT_PRODUKSI: 5432
+      PG_DB_PRODUKSI: sipgn_produksi
+      PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
+      PG_PORT_DISTRIBUSI: 5432
+      PG_DB_DISTRIBUSI: sipgn_distribusi
+      PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
+      PG_PORT_PENERIMA_MANFAAT: 5432
+      PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
+      DUCKDB_PATH: /app/data/warehouse.duckdb
+      DBT_PROJECT_DIR: /app/dbt_project
+      DBT_PROFILES_DIR: /app/dbt_project
+      PREFECT_API_URL: http://prefect_server:4200/api
+    volumes:
+      - ./pipelines:/app/pipelines
+      - ./dbt_project:/app/dbt_project
+      - ./sources:/app/sources
+      - ./data:/app/data
+    command:
+      - prefect
+      - flow
+      - serve
+      - pipelines/flows/etl_pipeline.py:etl_pipeline
+      - --name
+      - mbg-etl-daily
+      - --cron
+      - "0 2 * * *"
+      - --timezone
+      - Asia/Jakarta
+      - --limit
+      - "1"
+      - --no-pause-on-shutdown
+
+  # 5. DuckDB Local UI in Read-Only Mode (http://localhost:4213)
   # duckdb_ui:
   #   image: duckdb/duckdb:latest
   #   container_name: duckdb_ui
