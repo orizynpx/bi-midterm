@@ -1,5 +1,56 @@
 # PostgreSQL 18+ stores data under /var/lib/postgresql/<major>/docker,
 # so named volumes must target /var/lib/postgresql (not /var/lib/postgresql/data).
+#
+# Boot model:
+#   docker compose up -d
+#     First ever run: `bootstrap` seeds the three OLTP databases, runs the ETL
+#     once, then Metabase starts. Later runs: `bootstrap` sees its marker and
+#     exits immediately, so the long-running services start without waiting.
+#
+#     `oltp_seeder` and `etl_pipeline` are one-shot manual tools behind the
+#     `tools` profile, so they never run on a normal `up`:
+#       docker compose run --rm oltp_seeder
+#       docker compose run --rm etl_pipeline
+#
+#     Re-run the whole bootstrap (seed + ETL) without deleting volumes:
+#       docker compose run --rm -e FORCE_BOOTSTRAP=true bootstrap
+
+x-pipeline-env: &pipeline-env
+  PYTHONPATH: /app
+  # Postgres is the source of truth. The synthetic generator is only a
+  # fallback for local runs outside Docker.
+  USE_SYNTHETIC_OLTP: "false"
+  ALLOW_SYNTHETIC_FALLBACK: "false"
+  # Simulation scale used by the seeder (and by the fallback if it runs).
+  SIM_SPPG_COUNT: "50"
+  SIM_DAYS: "30"
+  SIM_INSTITUTIONS_PER_SPPG: "3"
+  SIM_BENEFICIARIES_PER_INSTITUTION: "20"
+  SIM_END_DATE: "2026-12-13"
+  # SIPGN Produksi
+  PG_HOST_PRODUKSI: pg_sipgn_produksi
+  PG_PORT_PRODUKSI: 5432
+  PG_DB_PRODUKSI: sipgn_produksi
+  # SIPGN Distribusi
+  PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
+  PG_PORT_DISTRIBUSI: 5432
+  PG_DB_DISTRIBUSI: sipgn_distribusi
+  # SIPGN Penerima Manfaat
+  PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
+  PG_PORT_PENERIMA_MANFAAT: 5432
+  PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
+  # Others
+  DUCKDB_PATH: /app/data/warehouse.duckdb
+  DBT_PROJECT_DIR: /app/dbt_project
+  DBT_PROFILES_DIR: /app/dbt_project
+  PREFECT_API_URL: http://prefect_server:4200/api
+
+x-pipeline-volumes: &pipeline-volumes
+  - ./pipelines:/app/pipelines
+  - ./dbt_project:/app/dbt_project
+  - ./sources:/app/sources
+  - ./data:/app/data
+
 services:
   # 1. Source OLTP PostgreSQL Database
   pg_sipgn_produksi:
@@ -56,45 +107,6 @@ services:
       timeout: 5s
       retries: 5
 
-  oltp_seeder:
-    build:
-      context: .
-      dockerfile: ./docker/seeder.Dockerfile
-    container_name: oltp_seeder
-    depends_on:
-      pg_sipgn_produksi:
-        condition: service_healthy
-      pg_sipgn_distribusi:
-        condition: service_healthy
-      pg_sipgn_penerima_manfaat:
-        condition: service_healthy
-    env_file:
-      - .env
-    environment:
-      PYTHONPATH: /app
-      # Simulation scale for the seeded OLTP databases.
-      SIM_SPPG_COUNT: "50"
-      SIM_DAYS: "30"
-      SIM_INSTITUTIONS_PER_SPPG: "3"
-      SIM_BENEFICIARIES_PER_INSTITUTION: "20"
-      SIM_END_DATE: "2026-12-13"
-      # SIPGN Produksi
-      PG_HOST_PRODUKSI: pg_sipgn_produksi
-      PG_PORT_PRODUKSI: 5432
-      PG_DB_PRODUKSI: sipgn_produksi
-      # SIPGN Distribusi
-      PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
-      PG_PORT_DISTRIBUSI: 5432
-      PG_DB_DISTRIBUSI: sipgn_distribusi
-      # SIPGN Penerima Manfaat
-      PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
-      PG_PORT_PENERIMA_MANFAAT: 5432
-      PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
-    volumes:
-      - ./scripts:/app/scripts:ro
-      - ./pipelines:/app/pipelines:ro
-    command: ["python", "scripts/seed_all.py"]
-
   # 2. Prefect Orchestration Server & UI (http://localhost:4200)
   prefect_server:
     image: prefecthq/prefect:3-latest
@@ -116,12 +128,15 @@ services:
       timeout: 5s
       retries: 10
 
-  # 3. ETL & dbt Pipeline Runner (Polars + DuckDB + dbt + Prefect)
-  etl_pipeline:
+  # 3. First-boot-only seeder + ETL runner.
+  #    Exits immediately after the first successful run thanks to the
+  #    `bootstrap_state` marker, so subsequent `up` calls do not wait.
+  bootstrap:
+    image: bi_midterm-etl:latest
     build:
       context: .
       dockerfile: ./docker/etl.Dockerfile
-    container_name: etl_pipeline
+    container_name: bootstrap
     depends_on:
       pg_sipgn_produksi:
         condition: service_healthy
@@ -129,57 +144,32 @@ services:
         condition: service_healthy
       pg_sipgn_penerima_manfaat:
         condition: service_healthy
-      oltp_seeder:
-        condition: service_completed_successfully
       prefect_server:
         condition: service_healthy
     env_file:
       - .env
     environment:
-      # Postgres is the source of truth. The synthetic generator is only a
-      # fallback for local runs outside Docker.
-      USE_SYNTHETIC_OLTP: "false"
-      ALLOW_SYNTHETIC_FALLBACK: "false"
-      # Simulation scale used if the fallback runs.
-      SIM_SPPG_COUNT: "50"
-      SIM_DAYS: "30"
-      SIM_INSTITUTIONS_PER_SPPG: "3"
-      SIM_BENEFICIARIES_PER_INSTITUTION: "20"
-      SIM_END_DATE: "2026-12-13"
-      # SIPGN Produksi
-      PG_HOST_PRODUKSI: pg_sipgn_produksi
-      PG_PORT_PRODUKSI: 5432
-      PG_DB_PRODUKSI: sipgn_produksi
-      # SIPGN Distribusi
-      PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
-      PG_PORT_DISTRIBUSI: 5432
-      PG_DB_DISTRIBUSI: sipgn_distribusi
-      # SIPGN Penerima Manfaat
-      PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
-      PG_PORT_PENERIMA_MANFAAT: 5432
-      PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
-      # Others
-      DUCKDB_PATH: /app/data/warehouse.duckdb
-      DBT_PROJECT_DIR: /app/dbt_project
-      DBT_PROFILES_DIR: /app/dbt_project
-      PREFECT_API_URL: http://prefect_server:4200/api
+      <<: *pipeline-env
     volumes:
+      - ./scripts:/app/scripts:ro
       - ./pipelines:/app/pipelines
       - ./dbt_project:/app/dbt_project
       - ./sources:/app/sources
       - ./data:/app/data
-    command: ["python", "-m", "pipelines.flows.etl_pipeline"]
+      - bootstrap_state:/state
+    entrypoint: ["/bin/sh"]
+    command: ["/app/scripts/bootstrap.sh"]
+    restart: "no"
 
-  # 4. Prefect Scheduler (optional, http://localhost:4200/deployments)
-  # Serves the existing ETL flow as the `mbg-etl-daily` deployment with a
-  # daily cron schedule. Kept behind a Compose profile so the default
-  # bootstrap path (`docker compose up`) is unchanged.
+  # 4. Prefect Scheduler (http://localhost:4200/deployments)
+  #    Serves the ETL flow as the `mbg-etl-daily` deployment with a daily cron.
+  #    It does not run the ETL on startup; it only registers the schedule.
   etl_scheduler:
+    image: bi_midterm-etl:latest
     build:
       context: .
       dockerfile: ./docker/etl.Dockerfile
     container_name: etl_scheduler
-    profiles: ["scheduled"]
     restart: unless-stopped
     depends_on:
       pg_sipgn_produksi:
@@ -193,34 +183,8 @@ services:
     env_file:
       - .env
     environment:
-      # Same runtime contract as etl_pipeline. PYTHONPATH lets the Prefect
-      # CLI resolve `pipelines.flows.etl_pipeline` from /app.
-      PYTHONPATH: /app
-      USE_SYNTHETIC_OLTP: "false"
-      ALLOW_SYNTHETIC_FALLBACK: "false"
-      SIM_SPPG_COUNT: "50"
-      SIM_DAYS: "30"
-      SIM_INSTITUTIONS_PER_SPPG: "3"
-      SIM_BENEFICIARIES_PER_INSTITUTION: "20"
-      SIM_END_DATE: "2026-12-13"
-      PG_HOST_PRODUKSI: pg_sipgn_produksi
-      PG_PORT_PRODUKSI: 5432
-      PG_DB_PRODUKSI: sipgn_produksi
-      PG_HOST_DISTRIBUSI: pg_sipgn_distribusi
-      PG_PORT_DISTRIBUSI: 5432
-      PG_DB_DISTRIBUSI: sipgn_distribusi
-      PG_HOST_PENERIMA_MANFAAT: pg_sipgn_penerima_manfaat
-      PG_PORT_PENERIMA_MANFAAT: 5432
-      PG_DB_PENERIMA_MANFAAT: sipgn_penerima_manfaat
-      DUCKDB_PATH: /app/data/warehouse.duckdb
-      DBT_PROJECT_DIR: /app/dbt_project
-      DBT_PROFILES_DIR: /app/dbt_project
-      PREFECT_API_URL: http://prefect_server:4200/api
-    volumes:
-      - ./pipelines:/app/pipelines
-      - ./dbt_project:/app/dbt_project
-      - ./sources:/app/sources
-      - ./data:/app/data
+      <<: *pipeline-env
+    volumes: *pipeline-volumes
     command:
       - prefect
       - flow
@@ -236,30 +200,15 @@ services:
       - "1"
       - --no-pause-on-shutdown
 
-  # 5. DuckDB Local UI in Read-Only Mode (http://localhost:4213)
-  # duckdb_ui:
-  #   image: duckdb/duckdb:latest
-  #   container_name: duckdb_ui
-  #   depends_on:
-  #     etl_pipeline:
-  #       condition: service_completed_successfully
-  #   ports:
-  #     - "4213:4213"
-  #   volumes:
-  #     - ./warehouse:/workspace
-  #   working_dir: /workspace
-  #   environment:
-  #     DUCKDB_UI_SERVER_HOST: 0.0.0.0
-  #   command: ["duckdb", "analytics.duckdb", "-readonly", "-c", "CALL start_ui_server();", "--interactive"]
-
   # 5. Metabase for Data Visualization (http://localhost:3000)
+  #    Waits for `bootstrap` only on the first boot; later boots skip it fast.
   metabase:
     build:
       context: .
       dockerfile: ./docker/metabase.Dockerfile
     container_name: metabase
     depends_on:
-      etl_pipeline:
+      bootstrap:
         condition: service_completed_successfully
     ports:
       - "3000:3000"
@@ -272,9 +221,73 @@ services:
       # source, enable the driver's "Read Only" option for /data/warehouse.duckdb.
       - ./data:/data:ro
 
+  # Manual tools. These never start on a normal `docker compose up`; invoke
+  # them explicitly with `docker compose run --rm <service>`.
+  oltp_seeder:
+    build:
+      context: .
+      dockerfile: ./docker/seeder.Dockerfile
+    container_name: oltp_seeder
+    profiles: ["tools"]
+    depends_on:
+      pg_sipgn_produksi:
+        condition: service_healthy
+      pg_sipgn_distribusi:
+        condition: service_healthy
+      pg_sipgn_penerima_manfaat:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      <<: *pipeline-env
+    volumes:
+      - ./scripts:/app/scripts:ro
+      - ./pipelines:/app/pipelines:ro
+    command: ["python", "scripts/seed_all.py"]
+
+  etl_pipeline:
+    image: bi_midterm-etl:latest
+    build:
+      context: .
+      dockerfile: ./docker/etl.Dockerfile
+    container_name: etl_pipeline
+    profiles: ["tools"]
+    depends_on:
+      pg_sipgn_produksi:
+        condition: service_healthy
+      pg_sipgn_distribusi:
+        condition: service_healthy
+      pg_sipgn_penerima_manfaat:
+        condition: service_healthy
+      prefect_server:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      <<: *pipeline-env
+    volumes: *pipeline-volumes
+    command: ["python", "-m", "pipelines.flows.etl_pipeline"]
+
+  # 6. DuckDB Local UI in Read-Only Mode (http://localhost:4213)
+  # duckdb_ui:
+  #   image: duckdb/duckdb:latest
+  #   container_name: duckdb_ui
+  #   depends_on:
+  #     bootstrap:
+  #       condition: service_completed_successfully
+  #   ports:
+  #     - "4213:4213"
+  #   volumes:
+  #     - ./warehouse:/workspace
+  #   working_dir: /workspace
+  #   environment:
+  #     DUCKDB_UI_SERVER_HOST: 0.0.0.0
+  #   command: ["duckdb", "analytics.duckdb", "-readonly", "-c", "CALL start_ui_server();", "--interactive"]
+
 volumes:
   pg_sipgn_produksi_data:
   pg_sipgn_distribusi_data:
   pg_sipgn_penerima_manfaat_data:
   prefect_data:
   metabase_data:
+  bootstrap_state:

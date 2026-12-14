@@ -31,20 +31,46 @@ smaller production, delivery, quality, complaint and scorecard facts.
 
 ## Run
 
-```bash
-# 1. Start the source databases
-docker compose up -d \
-  pg_sipgn_produksi pg_sipgn_distribusi pg_sipgn_penerima_manfaat
+On a fresh checkout, one command starts everything:
 
-# 2. Populate the OLTP databases (50 SPPG x 30 days by default)
+```bash
+docker compose up -d
+```
+
+The one-shot `bootstrap` service seeds the three OLTP databases (50 SPPG x 30
+days by default), runs the ETL/dbt build once, then exits. Metabase waits for
+that first build. Follow it with:
+
+```bash
+docker compose logs -f bootstrap
+```
+
+Once the first bootstrap has completed, later `docker compose up -d` runs skip
+seeding and ETL immediately. To start only the two web UIs:
+
+```bash
+docker compose up -d prefect_server metabase
+```
+
+- Prefect: http://localhost:4200
+- Metabase: http://localhost:3000
+
+`oltp_seeder` and `etl_pipeline` are manual tools behind the `tools` profile,
+so they never run on a normal `up`:
+
+```bash
+# Re-seed the OLTP databases (rebuilds the public schema)
 docker compose run --rm oltp_seeder
 
-# 3. Extract with dlt and build the warehouse with dbt
-docker compose up -d etl_pipeline
+# Re-run the ETL/dbt build against the current OLTP data
+docker compose run --rm etl_pipeline
 
-# 4. Metabase
-open http://localhost:3000
+# Re-run the full first-boot bootstrap (seed + ETL)
+docker compose run --rm -e FORCE_BOOTSTRAP=true bootstrap
 ```
+
+`docker compose down -v` also removes the `bootstrap_state` marker, so the next
+`up -d` performs a full first boot again.
 
 When adding the DuckDB data source in Metabase, use `/data/warehouse.duckdb`
 and enable the driver's **Read Only** option. The bind mount is already
@@ -55,24 +81,23 @@ Scale can be changed in `compose.yaml` or with environment variables
 
 ## Schedule
 
-The optional `etl_scheduler` Compose profile serves the existing ETL flow as a
-Prefect deployment named `mbg-etl-daily`, scheduled daily at 02:00
-Asia/Jakarta.
+The `etl_scheduler` service is part of the default stack. It serves the ETL
+flow as a Prefect deployment named `mbg-etl-daily`, scheduled daily at 02:00
+Asia/Jakarta. It does not run the ETL on startup; it only registers the
+schedule.
 
 ```bash
-# Start the scheduler. Dependencies (Postgres, Prefect server) start too.
-docker compose --profile scheduled up -d etl_scheduler
+# Start only the scheduler (its dependencies start too)
+docker compose up -d etl_scheduler
 
 # Trigger one run immediately instead of waiting for 02:00.
 PREFECT_API_URL=http://localhost:4200/api \
   .venv/bin/prefect deployment run "mbg-etl-pipeline/mbg-etl-daily"
 ```
 
-The default `docker compose up` path is unchanged; the scheduler only starts
-when the `scheduled` profile is enabled. Inspect the deployment schedule and
-run history at http://localhost:4200/deployments; use its **Run** button to
-trigger a manual test run. Seed the OLTP databases first if the stack is
-fresh.
+Inspect the deployment schedule and run history at
+http://localhost:4200/deployments; use its **Run** button to trigger a manual
+test run. The first-boot bootstrap already seeds the OLTP databases.
 
 ## Local dbt
 
