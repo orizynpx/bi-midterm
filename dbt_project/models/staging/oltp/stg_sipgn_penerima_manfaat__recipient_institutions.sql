@@ -5,7 +5,7 @@ select
     institution_name,
     institution_type,
     address,
-    region_code,
+    cast(region_code as varchar) as region_code,
     is_active,
     created_at,
     updated_at

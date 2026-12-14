@@ -3,7 +3,7 @@ select
     sppg_code,
     unit_name,
     address,
-    region_code,
+    cast(region_code as varchar) as region_code,
     daily_portion_capacity,
     is_active,
     created_at,

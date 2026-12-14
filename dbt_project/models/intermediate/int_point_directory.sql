@@ -52,11 +52,12 @@ resolved as (
         i.institution_type,
         i.region_code,
         rs.route_id,
+        rs.stop_sequence,
         r.service_unit_id,
         u.sppg_code,
         row_number() over (
             partition by p.distribution_point_id
-            order by r.service_unit_id, rs.route_id
+            order by rs.stop_sequence, r.route_id, r.service_unit_id
         ) as route_rank
     from points as p
     left join institutions as i

@@ -9,6 +9,7 @@ models:
           - unique
           - not_null
       - name: calories_kcal
+        description: Sum over ingredients of quantity_per_portion x calories_kcal_per_100g / 100, kcal per portion.
         data_tests:
           - not_null
 
@@ -20,6 +21,7 @@ models:
           - unique
           - not_null
       - name: age_band
+        description: under_6 (<6), 6_to_12 (6-12), 13_to_15 (13-15), 16_to_18 (16-18), adult (>18), from age at current_date.
         data_tests:
           - not_null
 
@@ -59,12 +61,24 @@ models:
         data_tests: [unique, not_null]
       - name: production_batch_code
         data_tests: [unique, not_null]
+      - name: yield_ratio
+        description: portions_produced / target_portions, rounded to 4 decimals; NULL when target is 0.
+      - name: cost_per_portion
+        description: ingredient_cost (sum of quantity_used x unit_price) / portions_produced, rounded to 2; NULL when portions_produced is 0.
+      - name: quality_pass
+        description: True when organoleptic_result = 'pass'.
 
   - name: int_delivery_trips
     description: Delivery order enriched with load, handover, incident and tracking roll-ups.
     columns:
       - name: delivery_order_id
         data_tests: [unique, not_null]
+      - name: received_ratio
+        description: portions_received / portions_loaded, rounded to 4 decimals; NULL when portions_loaded is 0.
+      - name: on_time_trip
+        description: True when the trip has no delay incident (delay_incidents = 0).
+      - name: avg_loading_temperature_c
+        description: Mean temperature at loading, degC; NULL when the order has no shipment loads (not 0).
 
   - name: int_shipment_handovers
     description: Shipment load and handover with receipt and sampled distribution counts.
@@ -79,12 +93,18 @@ models:
     columns:
       - name: daily_distribution_id
         data_tests: [unique, not_null]
+      - name: coverage_weight
+        description: Handover portions_received / sampled_beneficiaries on the shipment, rounded to 4 decimals; NULL when sampled_beneficiaries is 0.
 
   - name: int_inventory_movements
     description: Priced stock mutations by ingredient and movement type.
     columns:
       - name: stock_mutation_id
         data_tests: [unique, not_null]
+      - name: signed_quantity
+        description: quantity for inbound mutations, -quantity for all other mutation types.
+      - name: movement_value
+        description: quantity x unit_price, rounded to 2; 0 when no unit_price could be resolved.
 
   - name: int_quality_events
     description: Quality inspection joined to batch and waste context.
@@ -97,9 +117,18 @@ models:
     columns:
       - name: ticket_id
         data_tests: [unique, not_null]
+      - name: is_resolved
+        description: True when status = 'resolved'.
+      - name: resolution_hours
+        description: (resolved_at - created_at) in minutes / 60, rounded to 2; NULL while resolved_at is NULL.
 
   - name: int_partner_scorecards
     description: SPPG partner scorecards mapped to service units.
+    columns:
+      - name: is_compliant
+        description: True when hygiene_score, on_time_delivery_pct and nutrition_compliance_pct are all >= 90.
+      - name: is_grade_a
+        description: True when overall_grade = 'A'.
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -113,4 +142,5 @@ models:
       - name: anthropometric_measurement_id
         data_tests: [unique, not_null]
       - name: bmi
+        description: weight_kg / (height_cm/100)^2, rounded to 2 decimals; NULL when height_cm is 0.
         data_tests: [not_null]

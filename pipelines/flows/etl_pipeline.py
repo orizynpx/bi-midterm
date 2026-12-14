@@ -176,7 +176,7 @@ def run_dbt() -> None:
 
 
 @flow(name="mbg-etl-pipeline", log_prints=True)
-def etl_pipeline(force_refresh_apis: bool = False) -> dict[str, object]:
+def etl_pipeline(force_refresh_apis: bool = True) -> dict[str, object]:
 
     file_counts = land_file_sources()
     api_counts = land_api_sources(force_refresh=force_refresh_apis)
